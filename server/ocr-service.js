@@ -67,11 +67,17 @@ class OCRService {
         console.log(`📄 搜索文本长度: ${text.length} 字符`);
         console.log(`📄 文本预览: "${text.substring(0, 300)}..."`);
         
+        // 优先识别明确的单据号标签，包括OCR将标签和编号连在一起的情况
+        const labeled = text.match(/\bNumero\s+Documento[ \t]*:?[ \t]*(\d+\/[a-zA-Z0-9]+)(?![a-zA-Z0-9/])/i);
+        if (labeled) {
+            return labeled[1];
+        }
+
         // 匹配数字/字母格式，优先匹配特定模式
         const patterns = [
-            /(\d{3}\/[a-zA-Z])/g,    // 549/s 格式
-            /(\d{3}\/\d+)/g,         // 544/8 格式
-            /(\d+\/[a-zA-Z0-9]+)/g,  // 通用格式
+            /(?<!\d)(\d{3}\/[a-zA-Z][a-zA-Z0-9]*)\b/g, // 549/s 或多字符后缀
+            /(?<!\d)(\d{3}\/\d[a-zA-Z0-9]*)\b/g,      // 544/8 或数字开头的混合后缀
+            /(?<!\d)(\d+\/[a-zA-Z0-9]+)\b/g,         // 通用格式，保留完整单据号
             /(\d+\/\d+)/g,           // 数字/数字格式
             /(\d+[\/\-][a-zA-Z0-9]+)/g, // 其他分隔符
             /(\d{2,4}[\/\-\\\|][a-zA-Z0-9]+)/g, // 更宽泛的模式
